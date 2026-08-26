@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>마스터 레시피 · 영상·게임 전문 프롬프트앱 0.3v</title>
+<title>마스터 레시피 · 영상·게임 전문 프롬프트앱 0.4v</title>
 <style>
 :root{
   --bg:#0d0e14; --panel:#151722; --panel-2:#1b1e2c; --border:#2a2e42;
@@ -236,7 +236,7 @@ details.category-block.locked > summary .lock-tag{
 <div class="wrap">
   <header>
     <span class="badge">MASTER RECIPE · FULL KEYWORD DB</span>
-    <h1>영상·게임 전문 프롬프트앱 0.3v</h1>
+    <h1>영상·게임 전문 프롬프트앱 0.4v</h1>
     <p>원하는 느낌이나 장면을 한글로 검색하면, 영화·광고·게임 마스터 레시피 전체(키워드 1,260개 + 레시피·테마 196종)에서 어울리는 프롬프트와 태그를 바로 찾아드려요.</p>
   </header>
 
@@ -821,6 +821,40 @@ function renderUnifiedSearch(query){
   renderTagMatches(q);
 }
 
+// ---------- 무료 체험 횟수 제한 (브라우저 기준, localStorage) ----------
+const FREE_TRIAL_LIMIT = 3;
+const PURCHASE_PAGE_URL = 'https://aiaudio.kr/shop_view?idx=11'; // TODO: 아임웹 구매 페이지 실제 주소로 교체하세요
+const TRIAL_STORAGE_KEY = 'masterRecipeTrialCount';
+
+function getTrialCount(){
+  return parseInt(localStorage.getItem(TRIAL_STORAGE_KEY) || '0', 10);
+}
+function setTrialCount(n){
+  localStorage.setItem(TRIAL_STORAGE_KEY, String(n));
+}
+
+function triggerSearch(){
+  const input = document.getElementById('mainSearchInput');
+  const query = input.value;
+  if (!query.trim()) {
+    showToast('검색어를 입력해주세요');
+    return;
+  }
+
+  const count = getTrialCount();
+  if (count >= FREE_TRIAL_LIMIT) {
+    showToast('체험 횟수를 모두 사용했어요');
+    setTimeout(() => { window.location.href = PURCHASE_PAGE_URL; }, 1500);
+    return;
+  }
+
+  renderUnifiedSearch(query);
+  const newCount = count + 1;
+  setTrialCount(newCount);
+  const remaining = FREE_TRIAL_LIMIT - newCount;
+  showToast('무료 체험 ' + remaining + '회 남았어요');
+}
+
 // ---------- BPM / Key ----------
 const TEMPO_RANGES = [
   {max:60,  label:"아주 느리게",   examples:"명상 음악, 다크 앰비언트, 시네마틱 드론"},
@@ -995,10 +1029,9 @@ function renderResult(){
 }
 
 // ---------- Wiring ----------
-document.getElementById('mainSearchInput').addEventListener('input', (e) => renderUnifiedSearch(e.target.value));
-document.getElementById('mainSearchBtn').addEventListener('click', () => renderUnifiedSearch(document.getElementById('mainSearchInput').value));
+document.getElementById('mainSearchBtn').addEventListener('click', triggerSearch);
 document.getElementById('mainSearchInput').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') renderUnifiedSearch(e.target.value);
+  if (e.key === 'Enter') triggerSearch();
 });
 
 (function lockBrowseSearch(){
